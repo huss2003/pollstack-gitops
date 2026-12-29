@@ -1,0 +1,73 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  HELM_VERSION: v3.22.2
+  KUBECONFORM_VERSION: v0.8.0
+  # Argo CD kinds are not in the Kubernetes schemas; these come from the
+  # community CRD catalog.
+  CRD_SCHEMAS: >-
+    https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install helm and kubeconform
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" \
+            | tar -xz -C "$HOME/bin" --strip-components=1 linux-amd64/helm
+          KUBECONFORM_URL="https://github.com/yannh/kubeconform/releases/download"
+          curl -fsSL "${KUBECONFORM_URL}/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            | tar -xz -C "$HOME/bin" kubeconform
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: helm lint
+        run: |
+          for env in dev prod; do
+            helm lint --strict charts/pollstack -f "environments/${env}/values.yaml"
+          done
+          helm lint --strict argocd/apps --set repoURL=https://example.invalid/repo.git
+
+      - name: helm template | kubeconform (dev and prod)
+        run: |
+          for env in dev prod; do
+            helm template pollstack charts/pollstack -f "environments/${env}/values.yaml" \
+              | kubeconform -strict -summary
+          done
+
+      - name: helm template | kubeconform (chart-managed Secret)
+        run: |
+          helm template pollstack charts/pollstack --set postgres.password=not-a-real-password \
+            | kubeconform -strict -summary
+
+      - name: kubeconform (Argo CD manifests)
+        run: |
+          kubeconform -strict -summary -schema-location default \
+            -schema-location "$CRD_SCHEMAS" argocd/root.yaml
+          helm template apps argocd/apps --set repoURL=https://example.invalid/repo.git \
+            | kubeconform -strict -summary -schema-location default \
+                -schema-location "$CRD_SCHEMAS"
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: yamllint
+        run: |
+          pip install --quiet yamllint
+          yamllint --strict .
+      - name: shellcheck
+        run: |
+          shellcheck scripts/*.sh
+          for script in scripts/*.sh; do bash -n "$script"; done
