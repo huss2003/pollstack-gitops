@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-result
+  labels:
+    {{- include "pollstack.labels" . | nindent 4 }}
+    app.kubernetes.io/component: result
+spec:
+  replicas: {{ .Values.result.replicas }}
+  selector:
+    matchLabels:
+      {{- include "pollstack.selector" (list . "result") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pollstack.selector" (list . "result") | nindent 8 }}
+    spec:
+      securityContext:
+        {{- include "pollstack.podSecurity" . | nindent 8 }}
+      containers:
+        - name: result
+          image: {{ include "pollstack.image" (list . .Values.result) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: POSTGRES_HOST
+              value: {{ .Release.Name }}-postgres
+            {{- include "pollstack.dbEnv" . | nindent 12 }}
+            - name: OPTION_A
+              value: {{ .Values.options.a | quote }}
+            - name: OPTION_B
+              value: {{ .Values.options.b | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          # /healthz also checks the backing store, so it gates traffic only.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          # A TCP check keeps a store outage from restarting healthy pods.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.result.resources | nindent 12 }}
+          securityContext:
+            {{- include "pollstack.containerSecurity" . | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-result
+  labels:
+    {{- include "pollstack.labels" . | nindent 4 }}
+    app.kubernetes.io/component: result
+spec:
+  selector:
+    {{- include "pollstack.selector" (list . "result") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.result.service.port }}
+      targetPort: http
