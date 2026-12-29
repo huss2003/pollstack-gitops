@@ -1,0 +1,6 @@
+apiVersion: v2
+name: pollstack
+description: Two-option poll - vote, result, worker, Redis and Postgres
+type: application
+version: 0.1.0
+appVersion: "latest"

@@ -1,0 +1,90 @@
+# Defaults for the pollstack chart.
+# Per-environment overrides live in environments/<env>/values.yaml.
+
+image:
+  # Tag used by vote, result and worker unless a service sets its own.
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# The two poll choices shown by the vote and result pages.
+options:
+  a: Docker Swarm
+  b: Kubernetes
+
+vote:
+  replicas: 1
+  image:
+    repository: ghcr.io/huss2003/pollstack/vote
+    tag: ""
+  service:
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+result:
+  replicas: 1
+  image:
+    repository: ghcr.io/huss2003/pollstack/result
+    tag: ""
+  service:
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+worker:
+  replicas: 1
+  image:
+    repository: ghcr.io/huss2003/pollstack/worker
+    tag: ""
+  resources:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+    limits:
+      cpu: 200m
+      memory: 96Mi
+
+redis:
+  image:
+    repository: redis
+    tag: 7-alpine
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+postgres:
+  image:
+    repository: postgres
+    tag: 16-alpine
+  database: poll
+  user: poll
+  # Override at install, never commit:
+  #   helm install pollstack charts/pollstack --set postgres.password=...
+  # The chart refuses to render with an empty password unless
+  # existingSecret is set.
+  password: ""
+  # Name of a Secret that already exists in the namespace and has the key
+  # POSTGRES_PASSWORD. When set, the chart creates no Secret of its own.
+  existingSecret: ""
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
