@@ -1,0 +1,32 @@
+# Root "app of apps". This is the only manifest applied by hand; everything
+# under argocd/apps is created by Argo CD from it.
+#
+# CHANGE ME: replace the placeholder below with the URL of your copy of this
+# repository. It is the single place the URL is set; the project and the
+# child Applications receive it as a Helm parameter.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pollstack-root
+  namespace: argocd
+spec:
+  # The root lives in the built-in default project because it creates the
+  # pollstack project itself.
+  project: default
+  source:
+    repoURL: &repoURL https://github.com/OWNER/pollstack-gitops.git
+    targetRevision: &revision main
+    path: argocd/apps
+    helm:
+      parameters:
+        - name: repoURL
+          value: *repoURL
+        - name: targetRevision
+          value: *revision
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
