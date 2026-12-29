@@ -1,0 +1,5 @@
+apiVersion: v2
+name: pollstack-apps
+description: Argo CD project and per-environment Applications for pollstack
+type: application
+version: 0.1.0

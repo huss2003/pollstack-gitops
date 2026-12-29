@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: pollstack
+  namespace: argocd
+spec:
+  description: pollstack environments
+  sourceRepos:
+    - {{ required "repoURL is set in argocd/root.yaml" .Values.repoURL }}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: pollstack-dev
+    - server: https://kubernetes.default.svc
+      namespace: pollstack-prod
+  # Needed only for the CreateNamespace sync option.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

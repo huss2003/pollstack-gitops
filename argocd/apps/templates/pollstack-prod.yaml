@@ -1,0 +1,23 @@
+# prod has no automated policy: Argo CD reports OutOfSync and a person
+# starts the sync.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pollstack-prod
+  namespace: argocd
+spec:
+  project: pollstack
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision }}
+    path: charts/pollstack
+    helm:
+      releaseName: pollstack
+      valueFiles:
+        - ../../environments/prod/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pollstack-prod
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

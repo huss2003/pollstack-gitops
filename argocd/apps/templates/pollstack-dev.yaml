@@ -1,0 +1,25 @@
+# dev follows Git on its own: drift is reverted and removed objects pruned.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pollstack-dev
+  namespace: argocd
+spec:
+  project: pollstack
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision }}
+    path: charts/pollstack
+    helm:
+      releaseName: pollstack
+      valueFiles:
+        - ../../environments/dev/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pollstack-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

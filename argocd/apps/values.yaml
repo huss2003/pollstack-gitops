@@ -1,0 +1,3 @@
+# Both values are passed in by argocd/root.yaml. Do not set the URL here.
+repoURL: ""
+targetRevision: main
