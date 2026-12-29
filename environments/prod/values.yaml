@@ -1,0 +1,15 @@
+# prod: more replicas and a pinned image tag.
+# image.tag is changed by the "promote to prod" workflow, through a pull
+# request. It must be a commit SHA that the pollstack pipeline has published.
+image:
+  tag: c5ce30f626d0494b0ff5a2b6e640b8f89d927156
+vote:
+  replicas: 3
+result:
+  replicas: 2
+worker:
+  replicas: 2
+postgres:
+  # Created by scripts/bootstrap.sh; the password never enters Git.
+  existingSecret: pollstack-db
+  storage: 5Gi

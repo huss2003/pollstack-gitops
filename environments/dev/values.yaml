@@ -1,0 +1,9 @@
+# dev: one replica of everything, follows the newest image on main.
+image:
+  tag: latest
+  # latest moves, so always pull it.
+  pullPolicy: Always
+
+postgres:
+  # Created by scripts/bootstrap.sh; the password never enters Git.
+  existingSecret: pollstack-db
