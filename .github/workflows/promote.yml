@@ -1,0 +1,58 @@
+name: promote to prod
+
+# A promotion is a Git change: this opens a pull request that pins prod to
+# the given image tag. Nothing reaches the cluster until it is merged and
+# the prod application is synced.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to run in prod (a published commit SHA)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      VALUES: environments/prod/values.yaml
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$'; then
+            echo "not a valid image tag: $TAG" >&2
+            exit 1
+          fi
+          if [ "$TAG" = "latest" ]; then
+            echo "prod must be pinned; refusing to promote latest" >&2
+            exit 1
+          fi
+
+      - name: Update the prod values file
+        run: |
+          OLD="$(yq '.image.tag' "$VALUES")"
+          echo "OLD=$OLD" >> "$GITHUB_ENV"
+          yq -i '.image.tag = strenv(TAG)' "$VALUES"
+          git diff --exit-code --quiet && { echo "prod already runs $TAG" >&2; exit 1; }
+          git diff
+
+      - name: Open the pull request
+        run: |
+          BRANCH="promote/prod-${TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "Promote prod to ${TAG}"
+          git push origin "$BRANCH"
+          BODY="Changes \`image.tag\` in \`${VALUES}\` from \`${OLD}\` to \`${TAG}\`."
+          BODY="${BODY} After merging, sync \`pollstack-prod\` in Argo CD."
+          gh pr create --base "${GITHUB_REF_NAME}" --head "$BRANCH" \
+            --title "Promote prod to ${TAG}" --body "$BODY"
