@@ -2,7 +2,7 @@
 # image.tag is changed by the "promote to prod" workflow, through a pull
 # request. It must be a commit SHA that the pollstack pipeline has published.
 image:
-  tag: c5ce30f626d0494b0ff5a2b6e640b8f89d927156
+  tag: f83e30036656807cc522b7f9cd6877b12f477207
 vote:
   replicas: 3
 result:
