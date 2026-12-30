@@ -36,7 +36,7 @@ flowchart LR
 Needs `kind`, `kubectl`, `openssl` and a running Docker daemon. The three pollstack images must be pullable from GHCR without credentials.
 
 1. Fork or copy this repository and push it to GitHub.
-2. In `argocd/root.yaml`, replace `https://github.com/OWNER/pollstack-gitops.git` with your repository URL. Commit and push. The script refuses to run while the placeholder is still there.
+2. In `argocd/root.yaml`, point `repoURL` at your copy (it is set to `https://github.com/huss2003/pollstack-gitops.git`). Commit and push.
 3. Run:
 
    ```bash

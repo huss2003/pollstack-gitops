@@ -14,7 +14,7 @@ spec:
   # pollstack project itself.
   project: default
   source:
-    repoURL: &repoURL https://github.com/OWNER/pollstack-gitops.git
+    repoURL: &repoURL https://github.com/huss2003/pollstack-gitops.git
     targetRevision: &revision main
     path: argocd/apps
     helm:
